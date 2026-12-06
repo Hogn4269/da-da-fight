@@ -19,8 +19,11 @@ public class PlayerHealth : NetworkBehaviour
 
     public static Action<PlayerID> onPlayerDied;
 
+    private int _lastHealth;
+
     private void Awake()
     {
+        _lastHealth = _currentHealth.value;
         _currentHealth.onChanged += OnHealthChanged;
     }
 
@@ -33,9 +36,22 @@ public class PlayerHealth : NetworkBehaviour
 
     private void OnHealthChanged(int newHealth)
     {
-        
+        int previous = _lastHealth;
+        _lastHealth = newHealth;
         onHealthChanged?.Invoke(newHealth);
-        if (newHealth <= 0 )
+
+        if (newHealth < previous)
+        {
+            AudioManager.Play(AudioManager.Sfx.PlayerHit);
+            if (isOwner)
+            {
+                CameraShake.Trigger(0.2f, 0.15f);
+                var fx = GetComponent<HitFlash>();
+                if (fx != null) fx.Flash();
+            }
+        }
+
+        if (newHealth <= 0)
             Die();
     }
 
@@ -87,13 +103,7 @@ public class PlayerHealth : NetworkBehaviour
     }
     public void ChangeHealth(int change)
     {
-        _currentHealth.value = Mathf.Clamp(_currentHealth.value + change, 0,_maxHealth.value);
-        if (isOwner)
-        {
-        CameraShake.Trigger(0.2f, 0.15f);
-        var fx = GetComponent<HitFlash>();
-        if (fx != null) fx.Flash();
-        }
+        _currentHealth.value = Mathf.Clamp(_currentHealth.value + change, 0, _maxHealth.value);
     }
     public void SetHealth(int health)
     {

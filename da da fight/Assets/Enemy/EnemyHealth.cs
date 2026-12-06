@@ -12,13 +12,13 @@ public class EnemyHealth : NetworkIdentity
     [SerializeField] private int _maxHealth = 10;
     [SerializeField] private int _expForKill = 1;
 
-    // 🌟 升級 1：血量同死亡狀態改用 SyncVar，自動同步畀所有玩家
-    private SyncVar<int> _currentHealth = new SyncVar<int>(0);
-    private SyncVar<bool> _dead = new SyncVar<bool>(false);
+    // 血量同死亡狀態用 SyncVar，Host 同 Client 讀到同一個數。
+    [SerializeField] private SyncVar<int> _currentHealth = new(0);
+    [SerializeField] private SyncVar<int> _syncedMaxHealth = new(0);
+    [SerializeField] private SyncVar<bool> _dead = new(false);
 
-    // 🌟 升級 2：公開屬性，畀 Boss 血條 UI 讀取 (解決編譯錯誤)
     public int currentHealth => _currentHealth.value;
-    public int maxHealth => _maxHealth;
+    public int maxHealth => _syncedMaxHealth.value > 0 ? _syncedMaxHealth.value : _maxHealth;
 
     public static Action<EnemyHealth> OnEnemyKilled;
 
@@ -28,13 +28,20 @@ public class EnemyHealth : NetworkIdentity
     {
         base.OnSpawned();
 
-        if (isServer)
+        // 每部機都要登記自己嗰份 Boss，血條先會喺 Client 出現。
+        if (isBoss)
         {
-            _currentHealth.value = _maxHealth;
-            if (isBoss) currentBoss = this; // 🌟 Boss 登記 (Spawner 嗰行可留可刪)
+            currentBoss = this;
+            AudioManager.Play(AudioManager.Sfx.BossSpawn);
         }
 
-        // 訂閱同步事件
+        if (isServer)
+        {
+            _syncedMaxHealth.value = Mathf.Max(1, _maxHealth);
+            if (_currentHealth.value <= 0)
+                _currentHealth.value = _syncedMaxHealth.value;
+        }
+
         _lastShownHealth = _currentHealth.value;
         _currentHealth.onChanged += OnHealthChanged;
         _dead.onChanged += OnDeadChanged;
@@ -42,31 +49,42 @@ public class EnemyHealth : NetworkIdentity
 
     protected override void OnDespawned()
     {
-        base.OnDespawned();
+        if (currentBoss == this)
+            currentBoss = null;
+
         _currentHealth.onChanged -= OnHealthChanged;
         _dead.onChanged -= OnDeadChanged;
+        base.OnDespawned();
     }
 
-    // 🌟 升級 3：傷害數字改由同步事件觸發 → 兩個玩家都睇到！
     private void OnHealthChanged(int newHealth)
     {
         int delta = _lastShownHealth - newHealth;
         _lastShownHealth = newHealth;
 
         if (delta > 0)
+        {
             DamageNumberManager.Show(transform.position, delta, Color.white);
+            AudioManager.Play(AudioManager.Sfx.EnemyHit);
+        }
     }
 
-    // 🌟 升級 4：死亡同步 → 每部機各自 Destroy 自己嘅副本
     private void OnDeadChanged(bool dead)
     {
-        if (dead)
-            Destroy(gameObject);
+        if (!dead) return;
+
+        if (currentBoss == this)
+            currentBoss = null;
+
+        AudioManager.Play(AudioManager.Sfx.Explosion);
+        Destroy(gameObject);
     }
 
     [ServerRpc(requireOwnership: false)]
     public void DealDamage(int damage)
     {
+        if (_dead.value) return;
+
         _currentHealth.value -= damage;
 
         if (_currentHealth.value <= 0)
@@ -75,20 +93,26 @@ public class EnemyHealth : NetworkIdentity
 
     private void Die()
     {
+        if (_dead.value) return;
+
         OnEnemyKilled?.Invoke(this);
 
         if (InstanceHandler.TryGetInstance(out LevelManager levelManager))
             levelManager.AddExp(_expForKill);
 
-        if (isBoss) currentBoss = null;
+        if (isBoss)
+            currentBoss = null;
 
-        _dead.value = true; // 同步畀所有人 → 一齊 Destroy
+        _dead.value = true;
     }
 
     public void SetMaxHealth(int newMaxHealth)
     {
-        _maxHealth = newMaxHealth;
-        if (isServer) _currentHealth.value = _maxHealth;
+        _maxHealth = Mathf.Max(1, newMaxHealth);
+        if (!isServer) return;
+
+        _syncedMaxHealth.value = _maxHealth;
+        _currentHealth.value = _maxHealth;
     }
 
     public void SetHealth(int health)
