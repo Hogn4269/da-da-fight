@@ -145,6 +145,7 @@ GameObject:
   - component: {fileID: 6214734416589123960}
   - component: {fileID: -318545849190863735}
   - component: {fileID: 6066732897497349900}
+  - component: {fileID: 7344556677889900112}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -420,6 +421,21 @@ MonoBehaviour:
   _reviveDistance: 2
   _reviveTime: 3
   _aliveState: {fileID: -318545849190863735}
+--- !u!114 &7344556677889900112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4204171541909404049}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fcdf9ba09e09ca45ad099e791aafd93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitFlash
+  bodyRenderer: {fileID: 0}
+  flashColor: {r: 1, g: 0.08, b: 0.08, a: 1}
+  flashTime: 0.12
 --- !u!1001 &305749972025988056
 PrefabInstance:
   m_ObjectHideFlags: 0

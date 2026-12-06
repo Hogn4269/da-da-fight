@@ -24,6 +24,7 @@ public class ShotgunAttack : Attack
 
         if (_lastCastTime + levelData.cooldown > Time.time) return;
         _lastCastTime = Time.time;
+        AudioManager.Play(AudioManager.Sfx.Shoot);
 
         Vector3 forward = transform.forward;
         float startAngle = -levelData.spreadAngle / 2f;

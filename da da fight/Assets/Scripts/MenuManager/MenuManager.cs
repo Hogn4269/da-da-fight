@@ -27,6 +27,8 @@ public class MenuManager : MonoBehaviour
 
     private void Start()
     {
+        Time.timeScale = 1f;
+        EnemyHealth.currentBoss = null;
         ShowMainMenu();
     }
 

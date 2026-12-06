@@ -71,6 +71,13 @@ MonoBehaviour:
   chargeDuration: 0.45
   recoverTime: 0.6
   bodyRenderer: {fileID: 6914510204765696069}
+  bodyMaterial: {fileID: 2100000, guid: a7c3e91b4d2f48e6b5a0192837465c0d, type: 2}
+  telegraphColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  _telegraphing:
+    _value: 0
+    _ownerAuth: 0
+    _ownerOnly: 0
+    _sendIntervalInSeconds: 0
 --- !u!114 &162652596521486510
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -142,7 +149,21 @@ MonoBehaviour:
   isBoss: 1
   _maxHealth: 700
   _expForKill: 5
-  _currentHealth: 0
+  _currentHealth:
+    _value: 0
+    _ownerAuth: 0
+    _ownerOnly: 0
+    _sendIntervalInSeconds: 0
+  _syncedMaxHealth:
+    _value: 700
+    _ownerAuth: 0
+    _ownerOnly: 0
+    _sendIntervalInSeconds: 0
+  _dead:
+    _value: 0
+    _ownerAuth: 0
+    _ownerOnly: 0
+    _sendIntervalInSeconds: 0
 --- !u!114 &2100844194165818804
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -324,9 +345,9 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7503209224728100497, guid: d1c8c00037e03cf49ab9f01a8f1ca3fa, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
+      propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: afb98100bd3c3f54795ef1a6181d0b50, type: 2}
+      objectReference: {fileID: 2100000, guid: a7c3e91b4d2f48e6b5a0192837465c0d, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
