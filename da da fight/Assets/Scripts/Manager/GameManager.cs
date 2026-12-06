@@ -1,0 +1,92 @@
+using UnityEngine;
+using PurrNet;
+using TMPro;
+using System.Linq; 
+
+public class GameManager : NetworkIdentity
+{
+    private SyncVar<bool> _isGameOver = new SyncVar<bool>(false);
+    private SyncVar<bool> _isVictory = new SyncVar<bool>(false);
+    [SerializeField] private GameObject gameOverUI; 
+    [SerializeField] private TMP_Text statusText;   
+    [SerializeField] private GameObject victoryUI; 
+    [SerializeField] private TMP_Text statusVText; 
+
+    private void Awake()
+    {
+        InstanceHandler.RegisterInstance(this);
+        _isGameOver.onChanged += OnGameOverStateChanged;
+        _isVictory.onChanged += OnVictoryStateChanged;
+        
+        if (gameOverUI != null) gameOverUI.SetActive(false);
+        if (victoryUI != null) victoryUI.SetActive(false);
+    }
+
+    private void OnDestroy()
+    {
+        InstanceHandler.UnregisterInstance<GameManager>();
+        _isGameOver.onChanged -= OnGameOverStateChanged;
+        _isVictory.onChanged -= OnVictoryStateChanged;
+    }
+
+    public void CheckForGameOver()
+    {
+        if (!isServer) return; 
+
+        bool allDead = true;
+        foreach (var player in PlayerHealth.allPlayers.Values)
+        {
+            if (player.currentHealth > 0)
+            {
+                allDead = false;
+                break;
+            }
+        }
+
+        if (allDead && !_isGameOver.value && !_isVictory.value)
+        {
+            _isGameOver.value = true; 
+        }
+    }
+
+    private void OnGameOverStateChanged(bool isGameOver)
+    {
+        if (isGameOver)
+        {
+            Debug.Log("[GameManager] Game Over Triggered!");
+            if (gameOverUI != null) gameOverUI.SetActive(true);
+            if (statusText != null) statusText.text = "GAME OVER";
+            
+            if (victoryUI != null) victoryUI.SetActive(false);
+            Time.timeScale = 0f; 
+        }
+    }
+
+    public void TriggerVictory()
+    {
+        if (!isServer) return;
+        
+        Debug.Log("[GameManager] Victory Triggered by Server!");
+        _isVictory.value = true;
+    }
+
+    private void OnVictoryStateChanged(bool isVictory)
+    {
+        if (isVictory)
+        {
+            Debug.Log("[GameManager] Victory UI Displayed!");
+            if (victoryUI != null) victoryUI.SetActive(true);
+            if (statusVText != null) statusVText.text = "VICTORY!";
+            
+            if (gameOverUI != null) gameOverUI.SetActive(false);
+            
+            Time.timeScale = 0f; 
+        }
+    }
+    public void ResetForNewRun()
+{
+    if (!isServer) return;
+    _isGameOver.value = false;
+    _isVictory.value = false;
+}
+}

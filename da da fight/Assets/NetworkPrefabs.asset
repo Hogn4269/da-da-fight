@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66869b09091574e4c972f42f5ae2268e, type: 3}
+  m_Name: NetworkPrefabs
+  m_EditorClassIdentifier: PurrNet.Runtime::PurrNet.NetworkPrefabs
+  autoGenerate: 1
+  networkOnly: 1
+  poolByDefault: 0
+  folder: {fileID: 102900000, guid: 00000000000000001000000000000000, type: 3}
+  searchAllIfNoFolder: 1
+  linkedNetworkPrefabs: []
+  prefabs:
+  - guid: 38eec93a3bb3ada42b64747f6e3380ec
+    prefab: {fileID: 4204171541909404049, guid: 38eec93a3bb3ada42b64747f6e3380ec, type: 3}
+    pooled: 0
+    warmupCount: 5
+  - guid: a10a4c15c0140a04e904687fdd27af49
+    prefab: {fileID: 3361212084193409882, guid: a10a4c15c0140a04e904687fdd27af49, type: 3}
+    pooled: 0
+    warmupCount: 5
+  - guid: 428e4c5bf0319d2469e4622b1f4882ef
+    prefab: {fileID: 7604572004314585468, guid: 428e4c5bf0319d2469e4622b1f4882ef, type: 3}
+    pooled: 0
+    warmupCount: 5
+  - guid: 0bfc125c1f3256c4f8d9c0edc6999eae
+    prefab: {fileID: 4934680635272465433, guid: 0bfc125c1f3256c4f8d9c0edc6999eae, type: 3}
+    pooled: 0
+    warmupCount: 5
+  - guid: 17d7a525e39ed284a98aaa477d579d8a
+    prefab: {fileID: 5694880009347184816, guid: 17d7a525e39ed284a98aaa477d579d8a, type: 3}
+    pooled: 0
+    warmupCount: 5
+  - guid: 8011ff38913280e4a8d5f5d35a812590
+    prefab: {fileID: 6421071090344574670, guid: 8011ff38913280e4a8d5f5d35a812590, type: 3}
+    pooled: 0
+    warmupCount: 5
+  - guid: f49f4ec41f6e9114b99a14a0e7904be7
+    prefab: {fileID: 7604572004314585468, guid: f49f4ec41f6e9114b99a14a0e7904be7, type: 3}
+    pooled: 0
+    warmupCount: 5
+  - guid: 0631deeb019229c48a17b200aace2073
+    prefab: {fileID: 3346644911167809150, guid: 0631deeb019229c48a17b200aace2073, type: 3}
+    pooled: 0
+    warmupCount: 5
+  - guid: 2f8433d9358346d45b189a1301786587
+    prefab: {fileID: 3991309716914646947, guid: 2f8433d9358346d45b189a1301786587, type: 3}
+    pooled: 0
+    warmupCount: 5
+  - guid: 47357c6e35e6ce948a4618036e2b1dd4
+    prefab: {fileID: 824462729913738924, guid: 47357c6e35e6ce948a4618036e2b1dd4, type: 3}
+    pooled: 0
+    warmupCount: 5
+  - guid: 70f6f32343211f74a8791747d772b671
+    prefab: {fileID: 8721890949814376200, guid: 70f6f32343211f74a8791747d772b671, type: 3}
+    pooled: 0
+    warmupCount: 5
