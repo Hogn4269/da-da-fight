@@ -113,6 +113,7 @@ public class UpgradeUIManager : NetworkIdentity
         }
 
         targetUI.SetActive(true);
+        AudioManager.Play(AudioManager.Sfx.LevelUp);
     }
 
     public void HideUpgradeForPlayer(int playerIndex)

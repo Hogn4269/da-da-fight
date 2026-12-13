@@ -17,6 +17,7 @@ public class FireballAttack : Attack
         if(_lastCastTime + _levelData.cooldown > Time.time)
             return;
         _lastCastTime = Time.time;
+        AudioManager.Play(AudioManager.Sfx.Shoot);
 
         for (int i = 0; i < _levelData.projectileCount; i++)
         {

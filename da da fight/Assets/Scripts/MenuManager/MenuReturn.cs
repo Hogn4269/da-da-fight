@@ -1,23 +1,105 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using PurrNet;
+using PurrNet.Transports;
 
-public class MenuReturn : NetworkIdentity
+public class MenuReturn : MonoBehaviour
 {
-    [SerializeField] private GameObject returnButton;   // Host 先見到
-    [SerializeField] private GameObject waitingLabel;   // Client 見 "Waiting for Host..."
+    [SerializeField] private GameObject[] returnButtons;
+    [SerializeField] private GameObject[] waitingLabels;
     [SerializeField] private string menuSceneName = "MainMenu";
 
-    protected override void OnSpawned()
+    private NetworkManager _manager;
+    private bool _returning;
+
+    private void Awake()
     {
-        base.OnSpawned();
-        if (returnButton != null) returnButton.SetActive(isServer);
-        if (waitingLabel != null) waitingLabel.SetActive(!isServer);
+        var rect = transform as RectTransform;
+        if (rect != null && rect.localScale == Vector3.zero)
+            rect.localScale = Vector3.one;
+    }
+
+    private void OnEnable()
+    {
+        _manager = NetworkManager.main;
+        if (_manager != null)
+            _manager.onClientConnectionState += OnClientState;
+        RefreshRoleUI();
+    }
+
+    private void OnDisable()
+    {
+        if (_manager != null)
+            _manager.onClientConnectionState -= OnClientState;
+    }
+
+    private void Update()
+    {
+        if (_manager == null)
+            _manager = NetworkManager.main;
+        RefreshRoleUI();
+    }
+
+    private bool IsHost()
+    {
+        var nm = _manager != null ? _manager : NetworkManager.main;
+        if (nm == null || (!nm.isServer && !nm.isClient))
+            return true;
+        return nm.isServer;
+    }
+
+    private void RefreshRoleUI()
+    {
+        bool host = IsHost();
+        SetActive(returnButtons, host);
+        SetActive(waitingLabels, !host);
+    }
+
+    private static void SetActive(GameObject[] objects, bool active)
+    {
+        if (objects == null) return;
+        foreach (var go in objects)
+        {
+            if (go != null && go.activeSelf != active)
+                go.SetActive(active);
+        }
     }
 
     public void ReturnToMenu()
     {
-        if (!isServer) return; // 場景管理權喺 Server
+        if (_returning) return;
+
+        var nm = _manager != null ? _manager : NetworkManager.main;
+        bool connectedClient = nm != null && nm.isClient && !nm.isServer;
+        if (connectedClient)
+            return;
+
+        _returning = true;
         Time.timeScale = 1f;
-        NetworkManager.main.sceneModule.LoadSceneAsync(menuSceneName);
+
+        if (nm != null && nm.isServer && nm.sceneModule != null)
+        {
+            nm.sceneModule.LoadSceneAsync(menuSceneName, LoadSceneMode.Single);
+            return;
+        }
+
+        if (nm != null && nm.isServer)
+            nm.StopServer();
+
+        SceneManager.LoadScene(menuSceneName);
+    }
+
+    private void OnClientState(ConnectionState state)
+    {
+        if (state != ConnectionState.Disconnected || _returning)
+            return;
+
+        var nm = _manager != null ? _manager : NetworkManager.main;
+        if (nm != null && nm.isServer)
+            return;
+
+        _returning = true;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(menuSceneName);
     }
 }

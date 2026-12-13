@@ -58,6 +58,7 @@ public class GameManager : NetworkIdentity
             if (statusText != null) statusText.text = "GAME OVER";
             
             if (victoryUI != null) victoryUI.SetActive(false);
+            AudioManager.Play(AudioManager.Sfx.GameOver);
             Time.timeScale = 0f; 
         }
     }
@@ -79,7 +80,7 @@ public class GameManager : NetworkIdentity
             if (statusVText != null) statusVText.text = "VICTORY!";
             
             if (gameOverUI != null) gameOverUI.SetActive(false);
-            
+            AudioManager.Play(AudioManager.Sfx.Victory);
             Time.timeScale = 0f; 
         }
     }

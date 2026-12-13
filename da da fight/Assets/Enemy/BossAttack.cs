@@ -91,12 +91,14 @@ public class BossAttack : NetworkBehaviour
         _novaDisc = null;
         _novaCharging = false;
         _novaTimer = 0f;
+        AudioManager.Play(AudioManager.Sfx.Explosion);
     }
 
     // ===== 彈幕 =====
     private void FireSpread(Transform target)
     {
         Vector3 baseDir = (target.position - transform.position).normalized;
+        AudioManager.Play(AudioManager.Sfx.Shoot);
 
         for (int i = 0; i < projectileCount; i++)
         {

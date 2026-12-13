@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using PurrNet;
 
@@ -11,30 +12,50 @@ public class BossMovement : NetworkBehaviour
 
     [Header("衝鋒")]
     [SerializeField] private float chargeInterval = 6f;   // 每隔幾秒衝一次
-    [SerializeField] private float telegraphTime = 0.8f;  // 蓄力時間 (變紅警告)
+    [SerializeField] private float telegraphTime = 0.8f;  // 蓄力時間 (變色警告)
     [SerializeField] private float chargeSpeed = 9f;      // 衝鋒速度
     [SerializeField] private float chargeDuration = 0.45f;// 衝鋒持續時間
     [SerializeField] private float recoverTime = 0.6f;    // 衝完硬直 (反擊窗口)
 
-    [Header("視覺 (可選)")]
-    [SerializeField] private Renderer bodyRenderer;       // 蓄力時變紅用
+    [Header("視覺")]
+    [SerializeField] private Renderer bodyRenderer;
+    [SerializeField] private Material bodyMaterial;
+    [SerializeField] private Color telegraphColor = Color.yellow;
+
+    [SerializeField] private SyncVar<bool> _telegraphing = new(false);
 
     private BossState _state = BossState.Chase;
     private float _stateTimer;
     private float _nextChargeTime;
     private Vector3 _chargeDirection;
-    private Color _originalColor;
+    private Renderer[] _bodyRenderers;
+    private MaterialPropertyBlock _block;
+
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
 
     private void Awake()
     {
-        if (bodyRenderer != null)
-            _originalColor = bodyRenderer.material.color;
+        CacheBodyRenderers();
+        ApplyBodyMaterial();
+    }
+
+    protected override void OnSpawned()
+    {
+        base.OnSpawned();
+        _telegraphing.onChanged += OnTelegraphChanged;
+        ApplyTelegraphVisual(_telegraphing.value);
+    }
+
+    protected override void OnDespawned()
+    {
+        _telegraphing.onChanged -= OnTelegraphChanged;
+        base.OnDespawned();
     }
 
     private void Update()
     {
-        // ⚠️ 注意：如果你嘅 EnemyMovement 冇 isServer 檢查 (即係部部機自己跑)，
-        //    就刪走呢行，保持同小怪一致。
+        // 移動只喺伺服器跑。位置靠 NetworkTransform 同步，蓄力顏色靠 _telegraphing。
         if (!isServer) return;
 
         var target = GetNearestAlivePlayer();
@@ -119,11 +140,65 @@ public class BossMovement : NetworkBehaviour
         _state = s;
         _stateTimer = 0f;
 
-        // 蓄力變紅 = 視覺警告
-        if (bodyRenderer != null)
+        bool telegraph = s == BossState.Telegraph;
+        if (isServer)
+            _telegraphing.value = telegraph;
+        ApplyTelegraphVisual(telegraph);
+    }
+
+    private void OnTelegraphChanged(bool telegraphing)
+    {
+        ApplyTelegraphVisual(telegraphing);
+    }
+
+    private void CacheBodyRenderers()
+    {
+        var found = new List<Renderer>();
+        foreach (var renderer in GetComponentsInChildren<Renderer>(true))
         {
-            bodyRenderer.material.color =
-                (s == BossState.Telegraph) ? Color.red : _originalColor;
+            if (renderer is MeshRenderer || renderer is SkinnedMeshRenderer)
+                found.Add(renderer);
+        }
+
+        if (bodyRenderer != null && !found.Contains(bodyRenderer))
+            found.Add(bodyRenderer);
+
+        _bodyRenderers = found.ToArray();
+        if (bodyRenderer == null && _bodyRenderers.Length > 0)
+            bodyRenderer = _bodyRenderers[0];
+    }
+
+    private void ApplyBodyMaterial()
+    {
+        if (bodyMaterial == null || _bodyRenderers == null) return;
+
+        foreach (var renderer in _bodyRenderers)
+        {
+            if (renderer == null) continue;
+            renderer.sharedMaterial = bodyMaterial;
+        }
+    }
+
+    private void ApplyTelegraphVisual(bool telegraphing)
+    {
+        if (_bodyRenderers == null || _bodyRenderers.Length == 0)
+            CacheBodyRenderers();
+        if (_bodyRenderers == null) return;
+
+        foreach (var renderer in _bodyRenderers)
+        {
+            if (renderer == null) continue;
+            if (!telegraphing)
+            {
+                renderer.SetPropertyBlock(null);
+                continue;
+            }
+
+            _block ??= new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(_block);
+            _block.SetColor(BaseColorId, telegraphColor);
+            _block.SetColor(ColorId, telegraphColor);
+            renderer.SetPropertyBlock(_block);
         }
     }
 }
