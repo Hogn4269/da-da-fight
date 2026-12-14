@@ -20,6 +20,12 @@ public class PlayerHealth : NetworkBehaviour
     public static Action<PlayerID> onPlayerDied;
 
     private int _lastHealth;
+    private bool _holdCorpse;
+    private bool _corpsePhysicsApplied;
+    private Vector3 _corpsePosition;
+    private Quaternion _corpseRotation;
+    private RigidbodyInterpolation _liveInterpolation;
+    private RigidbodyConstraints _liveConstraints;
 
     private void Awake()
     {
@@ -52,7 +58,92 @@ public class PlayerHealth : NetworkBehaviour
         }
 
         if (newHealth <= 0)
+        {
+            if (!_holdCorpse)
+            {
+                _holdCorpse = true;
+                if (TryGetComponent(out Rigidbody body))
+                {
+                    if (isOwner)
+                    {
+                        _corpsePosition = body.position;
+                        _corpseRotation = body.rotation;
+                    }
+
+                    if (!body.isKinematic)
+                    {
+                        body.linearVelocity = Vector3.zero;
+                        body.angularVelocity = Vector3.zero;
+                    }
+                }
+                else if (isOwner)
+                {
+                    _corpsePosition = transform.position;
+                    _corpseRotation = transform.rotation;
+                }
+            }
             Die();
+        }
+        else if (_holdCorpse)
+        {
+            _holdCorpse = false;
+            if (_corpsePhysicsApplied)
+                ReleaseCorpse();
+            _corpsePhysicsApplied = false;
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (!_holdCorpse || _corpsePhysicsApplied)
+            return;
+
+        // Death often happens inside OnCollisionStay. Switching the body to
+        // kinematic in that callback is unsafe, so apply it after physics.
+        // Only the owner restores the death position. The other machine's copy
+        // stays kinematic and lets NetworkTransform keep the synced pose.
+        if (isOwner)
+            transform.SetPositionAndRotation(_corpsePosition, _corpseRotation);
+
+        HoldCorpse();
+        _corpsePhysicsApplied = true;
+    }
+
+    private void HoldCorpse()
+    {
+        if (!TryGetComponent(out Rigidbody body))
+            return;
+
+        _liveInterpolation = body.interpolation;
+        _liveConstraints = body.constraints;
+
+        if (!body.isKinematic)
+        {
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+        }
+
+        body.interpolation = RigidbodyInterpolation.None;
+        body.constraints = RigidbodyConstraints.FreezeAll;
+        body.isKinematic = true;
+
+        if (!isOwner)
+            return;
+
+        body.position = _corpsePosition;
+        body.rotation = _corpseRotation;
+    }
+
+    private void ReleaseCorpse()
+    {
+        if (!TryGetComponent(out Rigidbody body))
+            return;
+
+        body.isKinematic = false;
+        body.constraints = _liveConstraints;
+        body.interpolation = _liveInterpolation;
+        body.linearVelocity = Vector3.zero;
+        body.angularVelocity = Vector3.zero;
     }
 
         private void Die()

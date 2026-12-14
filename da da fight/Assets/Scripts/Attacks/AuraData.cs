@@ -23,5 +23,6 @@ public class AuraData : AttackData
     }
 
    
-    public override int maxLevel => levels.Count; 
+    // Level index is 0-based. The last configured row is Count - 1, same rule as AttackData.
+    public override int maxLevel => levels.Count - 1; 
 }
