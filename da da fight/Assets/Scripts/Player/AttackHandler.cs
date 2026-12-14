@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using PurrNet;
 using System.Linq;
+using System;
 
 public class AttackHandler : NetworkBehaviour, ITick
 {   
@@ -10,10 +11,12 @@ public class AttackHandler : NetworkBehaviour, ITick
     [SerializeField] public int playerIndex = 1;
 
     [Header("Aura 視覺同步")]
-    [SerializeField] private GameObject auraVisualHolder; 
-    
+    [SerializeField] private GameObject auraVisualHolder;
 
-    private SyncVar<int> _auraLevel = new SyncVar<int>(-1); // -1 代表還沒學會
+    // Owner writes these. Every other machine spawns its own visual from them.
+    private SyncVar<int> _auraLevel = new(-1, ownerAuth: true);
+    private SyncVar<float> _auraScale = new(0f, ownerAuth: true);
+    private GameObject _remoteAuraVisual;
 
     protected override void OnSpawned()
     {
@@ -25,7 +28,9 @@ public class AttackHandler : NetworkBehaviour, ITick
             Debug.Log($"[AttackHandler] Player {playerIndex} 已生成並設定 ID");
         }
 
-        _auraLevel.onChanged += OnAuraLevelChanged;
+        _auraLevel.onChanged += OnAuraStateChanged;
+        _auraScale.onChanged += OnAuraScaleChanged;
+        RefreshRemoteAura();
 
         if (!isOwner)
             return;
@@ -40,7 +45,9 @@ public class AttackHandler : NetworkBehaviour, ITick
     {
         base.OnDespawned();
         
-        _auraLevel.onChanged -= OnAuraLevelChanged;
+        _auraLevel.onChanged -= OnAuraStateChanged;
+        _auraScale.onChanged -= OnAuraScaleChanged;
+        ClearRemoteAura();
     }
 
     public void AddAttack(AttackData data)
@@ -57,39 +64,83 @@ public class AttackHandler : NetworkBehaviour, ITick
             _activeAttacks[data.attackId] = attack;
         }
 
-        if (data.attackId == "aura") 
+        if (IsAura(data.attackId))
+            PublishAura(data);
+    }
+
+    private static bool IsAura(string attackId)
+    {
+        return string.Equals(attackId, "aura", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void PublishAura(AttackData data)
+    {
+        if (!isOwner)
+            return;
+
+        int level = GetLevel(data.attackId);
+        if (level < 0)
+            return;
+
+        _auraLevel.value = level;
+        if (data is AuraData auraData)
         {
-            SyncAuraVisual();
+            // Same size as AuraAttack.SpawnVisualAura on the owner.
+            _auraScale.value = auraData.GetLevelData(level).radius * 1.2f;
         }
     }
 
-    private void SyncAuraVisual()
+    private void OnAuraStateChanged(int _) => RefreshRemoteAura();
+
+    private void OnAuraScaleChanged(float _) => RefreshRemoteAura();
+
+    private void RefreshRemoteAura()
     {
+        // The owner already has the visual created by AuraAttack. Spawning
+        // another one here would stack a second aura on that player.
         if (isOwner)
+            return;
+
+        if (_auraLevel.value < 0 || _auraScale.value <= 0f)
         {
-            int currentAuraLevel = GetLevel("aura");
-            if (currentAuraLevel >= 0) 
-            {
-                _auraLevel.value = currentAuraLevel;
-            }
+            ClearRemoteAura();
+            return;
         }
+
+        if (_remoteAuraVisual == null)
+            _remoteAuraVisual = SpawnLocalAuraVisual();
+
+        if (_remoteAuraVisual == null)
+            return;
+
+        _remoteAuraVisual.SetActive(true);
+        _remoteAuraVisual.transform.localScale = Vector3.one * _auraScale.value;
     }
 
-    private void OnAuraLevelChanged(int newLevel)
+    private GameObject SpawnLocalAuraVisual()
     {
-        if (auraVisualHolder != null)
+        if (auraVisualHolder == null || auraVisualHolder.transform.childCount == 0)
         {
-            if (newLevel >= 0)
-            {
-                auraVisualHolder.SetActive(true);
-                Debug.Log($"[Aura] 等級變為 {newLevel + 1}，視覺特效已同步顯示！");
-                
-            }
-            else
-            {
-                auraVisualHolder.SetActive(false);
-            }
+            Debug.LogWarning("[Aura] auraVisualHolder needs an inactive Aura visual child so other players can spawn one locally.");
+            return null;
         }
+
+        var template = auraVisualHolder.transform.GetChild(0).gameObject;
+        var visual = Instantiate(template, transform);
+        visual.name = "AuraVisual_Instance";
+        visual.SetActive(true);
+        visual.transform.localPosition = Vector3.zero;
+        visual.transform.localRotation = Quaternion.identity;
+        return visual;
+    }
+
+    private void ClearRemoteAura()
+    {
+        if (_remoteAuraVisual == null)
+            return;
+
+        Destroy(_remoteAuraVisual);
+        _remoteAuraVisual = null;
     }
 
     public int GetLevel(string id)

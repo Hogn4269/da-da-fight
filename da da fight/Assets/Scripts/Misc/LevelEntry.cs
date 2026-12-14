@@ -1,9 +1,8 @@
 using UnityEngine;
 using TMPro;
-using PurrNet;
 using System.Linq;
 
-public class LevelEntry : NetworkIdentity
+public class LevelEntry : MonoBehaviour
 {
     [SerializeField] private UnityEngine.UI.Image icon;
     [SerializeField] private TMP_Text nameText;
@@ -38,7 +37,7 @@ public class LevelEntry : NetworkIdentity
     private void Update()
     {
 
-        if (!gameObject.activeInHierarchy || !isOwner) return;
+        if (!gameObject.activeInHierarchy) return;
 
         KeyCode targetKey = KeyCode.Alpha1 + _entryIndex; 
         if (Input.GetKeyDown(targetKey))
@@ -49,7 +48,7 @@ public class LevelEntry : NetworkIdentity
 
     private void PickUpgrade()
     {
-        if (!isOwner || _myAttackHandler == null) return;
+        if (_myAttackHandler == null) return;
         
         _myAttackHandler.AddAttack(_attackData);
         
