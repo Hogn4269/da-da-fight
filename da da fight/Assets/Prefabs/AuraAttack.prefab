@@ -55,4 +55,4 @@ MonoBehaviour:
   _directChildren: []
   _networkRules: {fileID: 0}
   _visitiblityRules: {fileID: 0}
-  visualAuraPrefab: {fileID: 8903635091119503923, guid: ab2aa5dbd1531a24d886969c7e4da1d8, type: 3}
+  visualAuraPrefab: {fileID: 5520720081319919073, guid: 7592ff4d11cfb6042abbc2ab6c0d2788, type: 3}
