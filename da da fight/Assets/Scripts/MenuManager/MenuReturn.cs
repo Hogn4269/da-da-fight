@@ -15,8 +15,17 @@ public class MenuReturn : MonoBehaviour
     private void Awake()
     {
         var rect = transform as RectTransform;
-        if (rect != null && rect.localScale == Vector3.zero)
-            rect.localScale = Vector3.one;
+        if (rect == null || rect.localScale != Vector3.zero)
+            return;
+
+        // Screen Space - Camera canvases save a zero scale and size themselves to the
+        // camera. Forcing one here leaves the canvas one unit per pixel, so the HUD
+        // panels (already offset hundreds of units on z) land behind the camera.
+        var canvas = GetComponent<Canvas>();
+        if (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceCamera)
+            return;
+
+        rect.localScale = Vector3.one;
     }
 
     private void OnEnable()
