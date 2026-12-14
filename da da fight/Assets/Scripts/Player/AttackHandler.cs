@@ -1,11 +1,10 @@
 using UnityEngine;
 using System.Collections.Generic;
 using PurrNet;
-using System.Linq;
 using System;
 
 public class AttackHandler : NetworkBehaviour, ITick
-{   
+{
     private Dictionary<string, Attack> _activeAttacks = new();
     [SerializeField] private List<AttackData> _initalAttacks = new();
     [SerializeField] public int playerIndex = 1;
@@ -16,11 +15,44 @@ public class AttackHandler : NetworkBehaviour, ITick
     // Owner writes these. Every other machine spawns its own visual from them.
     private SyncVar<int> _auraLevel = new(-1, ownerAuth: true);
     private SyncVar<float> _auraScale = new(0f, ownerAuth: true);
+
+    // Server writes this. Both machines read it, so host and client use the same
+    // combo instead of each deciding from a slightly different view of the other player.
+    private SyncVar<bool> _auraCombo = new(false);
+
+    // Release distance stays in effect until the server turns the combo off.
+    private static bool _comboLatched;
+
     private GameObject _remoteAuraVisual;
+    private bool _remoteComboApplied;
+    private bool _spawned;
+
+    private bool HasAura => _auraLevel.value >= 0;
+
+    // Server pair-state, plus this player still has Aura and is still standing.
+    // A downed player's sphere drops as soon as this machine knows they are down.
+    public bool AuraComboActive
+    {
+        get
+        {
+            if (_auraLevel.value < 0 || !_auraCombo.value)
+                return false;
+
+            var health = GetComponent<PlayerHealth>();
+            return health == null || health.currentHealth > 0;
+        }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetAuraCombo()
+    {
+        _comboLatched = false;
+    }
 
     protected override void OnSpawned()
     {
         base.OnSpawned();
+        _spawned = true;
 
         if (owner.HasValue)
         {
@@ -30,6 +62,7 @@ public class AttackHandler : NetworkBehaviour, ITick
 
         _auraLevel.onChanged += OnAuraStateChanged;
         _auraScale.onChanged += OnAuraScaleChanged;
+        _auraCombo.onChanged += OnAuraComboChanged;
         RefreshRemoteAura();
 
         if (!isOwner)
@@ -43,11 +76,97 @@ public class AttackHandler : NetworkBehaviour, ITick
 
     protected override void OnDespawned()
     {
+        _spawned = false;
         base.OnDespawned();
-        
+
         _auraLevel.onChanged -= OnAuraStateChanged;
         _auraScale.onChanged -= OnAuraScaleChanged;
+        _auraCombo.onChanged -= OnAuraComboChanged;
         ClearRemoteAura();
+    }
+
+    private void Update()
+    {
+        if (!_spawned || !isServer)
+            return;
+        if (!IsComboArbiter())
+            return;
+
+        bool next = EvaluateCombo(_comboLatched);
+        if (next != _comboLatched)
+            _comboLatched = next;
+
+        foreach (var health in PlayerHealth.allPlayers.Values)
+        {
+            if (health == null)
+                continue;
+
+            var handler = health.GetComponent<AttackHandler>();
+            if (handler != null)
+                handler.SetComboFromServer(_comboLatched);
+        }
+    }
+
+    private bool IsComboArbiter()
+    {
+        AttackHandler arbiter = null;
+        foreach (var health in PlayerHealth.allPlayers.Values)
+        {
+            if (health == null)
+                continue;
+
+            var handler = health.GetComponent<AttackHandler>();
+            // A downed owner disables this component on their own machine.
+            // Another living player's server copy keeps deciding the combo.
+            if (handler == null || !handler._spawned || !handler.enabled)
+                continue;
+
+            if (arbiter == null || handler.GetInstanceID() < arbiter.GetInstanceID())
+                arbiter = handler;
+        }
+
+        return arbiter == this;
+    }
+
+    private static bool EvaluateCombo(bool currentlyActive)
+    {
+        Vector3 first = default;
+        Vector3 second = default;
+        int found = 0;
+
+        foreach (var health in PlayerHealth.allPlayers.Values)
+        {
+            if (health == null || health.isDowned)
+                continue;
+
+            var handler = health.GetComponent<AttackHandler>();
+            if (handler == null || !handler.HasAura)
+                continue;
+
+            if (found == 0)
+                first = health.transform.position;
+            else
+                second = health.transform.position;
+
+            found++;
+            if (found == 2)
+                break;
+        }
+
+        if (found < 2)
+            return false;
+
+        return AuraAttack.IsWithinComboDistance(currentlyActive, first, second);
+    }
+
+    private void SetComboFromServer(bool active)
+    {
+        if (!_spawned || !isServer)
+            return;
+        if (_auraCombo.value == active)
+            return;
+
+        _auraCombo.value = active;
     }
 
     public void AddAttack(AttackData data)
@@ -85,14 +204,26 @@ public class AttackHandler : NetworkBehaviour, ITick
         _auraLevel.value = level;
         if (data is AuraData auraData)
         {
-            // Same size as AuraAttack.SpawnVisualAura on the owner.
-            _auraScale.value = auraData.GetLevelData(level).radius * 1.2f;
+            // Base size only. The combo multiplies this on every machine from _auraCombo.
+            _auraScale.value = auraData.GetLevelData(level).radius * AuraAttack.VisualRadiusScale;
         }
     }
 
     private void OnAuraStateChanged(int _) => RefreshRemoteAura();
 
     private void OnAuraScaleChanged(float _) => RefreshRemoteAura();
+
+    private void OnAuraComboChanged(bool active)
+    {
+        if (isOwner)
+        {
+            Debug.Log(active
+                ? "[AuraCombo] Aura combo on. Range and damage increased."
+                : "[AuraCombo] Aura combo off. Aura returned to normal.");
+        }
+
+        ApplyRemoteAuraPresentation();
+    }
 
     private void RefreshRemoteAura()
     {
@@ -114,7 +245,33 @@ public class AttackHandler : NetworkBehaviour, ITick
             return;
 
         _remoteAuraVisual.SetActive(true);
-        _remoteAuraVisual.transform.localScale = Vector3.one * _auraScale.value;
+        ApplyRemoteAuraPresentation();
+    }
+
+    private void LateUpdate()
+    {
+        if (!_spawned)
+            return;
+
+        // Pulse is local. The synced scale stays the base Aura size.
+        ApplyRemoteAuraPresentation();
+    }
+
+    private void ApplyRemoteAuraPresentation()
+    {
+        if (isOwner || _remoteAuraVisual == null)
+            return;
+
+        bool combo = AuraComboActive;
+        float multiplier = combo ? AuraAttack.ComboRadiusMultiplier : 1f;
+        float pulse = combo ? 1f + Mathf.Sin(Time.time * AuraAttack.ComboPulseSpeed) * AuraAttack.ComboPulseAmount : 1f;
+        _remoteAuraVisual.transform.localScale = Vector3.one * (_auraScale.value * multiplier * pulse);
+
+        if (combo == _remoteComboApplied)
+            return;
+
+        _remoteComboApplied = combo;
+        AuraAttack.ApplyComboTint(_remoteAuraVisual, combo);
     }
 
     private GameObject SpawnLocalAuraVisual()
@@ -131,6 +288,7 @@ public class AttackHandler : NetworkBehaviour, ITick
         visual.SetActive(true);
         visual.transform.localPosition = Vector3.zero;
         visual.transform.localRotation = Quaternion.identity;
+        _remoteComboApplied = false;
         return visual;
     }
 
@@ -141,6 +299,7 @@ public class AttackHandler : NetworkBehaviour, ITick
 
         Destroy(_remoteAuraVisual);
         _remoteAuraVisual = null;
+        _remoteComboApplied = false;
     }
 
     public int GetLevel(string id)
@@ -150,8 +309,14 @@ public class AttackHandler : NetworkBehaviour, ITick
 
     public void OnTick(float delta)
     {
-        if (!isOwner) return;
-        if (!enabled) return;
+        if (!isOwner)
+            return;
+        if (!enabled)
+            return;
+
+        var health = GetComponent<PlayerHealth>();
+        if (health != null && health.currentHealth <= 0)
+            return;
 
         foreach (var atk in _activeAttacks)
             atk.Value.Tick();
