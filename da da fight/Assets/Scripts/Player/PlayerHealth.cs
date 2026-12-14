@@ -146,17 +146,24 @@ public class PlayerHealth : NetworkBehaviour
         body.angularVelocity = Vector3.zero;
     }
 
-        private void Die()
+    private void Die()
     {
         if (owner.HasValue)
             onPlayerDied?.Invoke(owner.Value);
-            
+
+        // Health is owner-authored, so this also runs on the server when a
+        // remote player's death replicates. The lose panel is server-driven.
+        // Checking only the owner's machine dropped the case where the client
+        // died last (or both died before that health packet had arrived).
+        if (isServer && InstanceHandler.TryGetInstance(out GameManager gameManager))
+            gameManager.CheckForGameOver();
+
         if (!isOwner)
             return;
-            
+
         onPlayerDied_local?.Invoke();
         Debug.Log($"[PlayerHealth] 玩家 {owner.Value} 已死亡！");
-        var movement = GetComponent<PlayerMovement>(); 
+        var movement = GetComponent<PlayerMovement>();
         if (movement != null)
         {
             movement.enabled = false;
@@ -165,10 +172,6 @@ public class PlayerHealth : NetworkBehaviour
         if (attackHandler != null)
         {
             attackHandler.enabled = false;
-        }
-        if (InstanceHandler.TryGetInstance(out GameManager gameManager))
-        {
-            gameManager.CheckForGameOver();
         }
     }
 

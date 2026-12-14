@@ -10,7 +10,9 @@ public class GameManager : NetworkIdentity
     [SerializeField] private GameObject gameOverUI; 
     [SerializeField] private TMP_Text statusText;   
     [SerializeField] private GameObject victoryUI; 
-    [SerializeField] private TMP_Text statusVText; 
+    [SerializeField] private TMP_Text statusVText;
+
+    public bool IsGameOver => _isGameOver.value;
 
     private void Awake()
     {
@@ -31,12 +33,18 @@ public class GameManager : NetworkIdentity
 
     public void CheckForGameOver()
     {
-        if (!isServer) return; 
+        if (!isServer) return;
+
+        // No registered players means the match has not started. An empty
+        // list must not count as "everyone is dead".
+        if (PlayerHealth.allPlayers.Count == 0)
+            return;
 
         bool allDead = true;
         foreach (var player in PlayerHealth.allPlayers.Values)
         {
-            if (player.currentHealth > 0)
+            // One living player can still finish the round or revive the other.
+            if (player == null || player.currentHealth > 0)
             {
                 allDead = false;
                 break;
@@ -45,7 +53,7 @@ public class GameManager : NetworkIdentity
 
         if (allDead && !_isGameOver.value && !_isVictory.value)
         {
-            _isGameOver.value = true; 
+            _isGameOver.value = true;
         }
     }
 
@@ -58,6 +66,8 @@ public class GameManager : NetworkIdentity
             if (statusText != null) statusText.text = "GAME OVER";
             
             if (victoryUI != null) victoryUI.SetActive(false);
+            if (BossHealthBarUI.Instance != null)
+                BossHealthBarUI.Instance.Hide();
             AudioManager.Play(AudioManager.Sfx.GameOver);
             Time.timeScale = 0f; 
         }
