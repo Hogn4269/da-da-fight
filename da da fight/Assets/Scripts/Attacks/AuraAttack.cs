@@ -17,9 +17,10 @@ public class AuraAttack : Attack
     public const float ComboPulseSpeed = 5.5f;
     public const float ComboPulseAmount = 0.08f;
 
-    // Brighter and more solid than the dark blue Aura material, so the combo
-    // reads as its own state instead of another Aura level.
-    public static readonly Color ComboTint = new Color(0.5f, 1f, 1f, 0.9f);
+    // Same transparent Aura material as the normal sphere. The cyan is brighter,
+    // and the alpha stays near the material's 0.48 so players and the floor
+    // show through the larger combo sphere.
+    public static readonly Color ComboTint = new Color(0.5f, 1f, 1f, 0.35f);
 
     private static MaterialPropertyBlock _tintBlock;
 
