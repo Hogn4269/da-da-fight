@@ -18,7 +18,7 @@ MonoBehaviour:
   - random direction shooting
   - Increased bullet quantity, increased bullet range, increased bullet damage.
   - Increased bullet quantity, increased bullet range, increased bullet damage.
-  icon: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
+  icon: {fileID: 21300000, guid: de9e7aa3eb5fe4848b12fba37ef882c3, type: 3}
   prefab: {fileID: 6447169385025429726, guid: 2f8433d9358346d45b189a1301786587, type: 3}
   _levels:
   - projectileCount: 1
