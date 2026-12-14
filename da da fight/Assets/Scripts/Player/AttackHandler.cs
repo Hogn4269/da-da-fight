@@ -16,18 +16,39 @@ public class AttackHandler : NetworkBehaviour, ITick
     private SyncVar<int> _auraLevel = new(-1, ownerAuth: true);
     private SyncVar<float> _auraScale = new(0f, ownerAuth: true);
 
-    // Server writes this. Both machines read it, so host and client use the same
-    // combo instead of each deciding from a slightly different view of the other player.
-    private SyncVar<bool> _auraCombo = new(false);
+    // Owner writes the configured max with the level. The server compares them,
+    // so a combo waits until that skill is at its highest rank.
+    private SyncVar<int> _auraMax = new(-1, ownerAuth: true);
+    private SyncVar<int> _shotgunLevel = new(-1, ownerAuth: true);
+    private SyncVar<int> _shotgunMax = new(-1, ownerAuth: true);
+    private SyncVar<int> _fireballLevel = new(-1, ownerAuth: true);
+    private SyncVar<int> _fireballMax = new(-1, ownerAuth: true);
 
-    // Release distance stays in effect until the server turns the combo off.
-    private static bool _comboLatched;
+    // Server writes these. Both machines read the same flags.
+    private SyncVar<bool> _auraCombo = new(false);
+    private SyncVar<bool> _explosiveShotgun = new(false);
+
+    // Release distance stays in effect until the server turns that combo off.
+    private static bool _auraComboLatched;
+    private bool _explosiveLatched;
 
     private GameObject _remoteAuraVisual;
     private bool _remoteComboApplied;
     private bool _spawned;
 
-    private bool HasAura => _auraLevel.value >= 0;
+    public bool ExplosiveShotgunActive
+    {
+        get
+        {
+            if (!_explosiveShotgun.value)
+                return false;
+
+            var health = GetComponent<PlayerHealth>();
+            return health == null || health.currentHealth > 0;
+        }
+    }
+
+    private static bool AtMax(int level, int max) => max >= 0 && level >= max;
 
     // Server pair-state, plus this player still has Aura and is still standing.
     // A downed player's sphere drops as soon as this machine knows they are down.
@@ -46,7 +67,7 @@ public class AttackHandler : NetworkBehaviour, ITick
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetAuraCombo()
     {
-        _comboLatched = false;
+        _auraComboLatched = false;
     }
 
     protected override void OnSpawned()
@@ -63,6 +84,7 @@ public class AttackHandler : NetworkBehaviour, ITick
         _auraLevel.onChanged += OnAuraStateChanged;
         _auraScale.onChanged += OnAuraScaleChanged;
         _auraCombo.onChanged += OnAuraComboChanged;
+        _explosiveShotgun.onChanged += OnExplosiveShotgunChanged;
         RefreshRemoteAura();
 
         if (!isOwner)
@@ -82,6 +104,8 @@ public class AttackHandler : NetworkBehaviour, ITick
         _auraLevel.onChanged -= OnAuraStateChanged;
         _auraScale.onChanged -= OnAuraScaleChanged;
         _auraCombo.onChanged -= OnAuraComboChanged;
+        _explosiveShotgun.onChanged -= OnExplosiveShotgunChanged;
+        _explosiveLatched = false;
         ClearRemoteAura();
     }
 
@@ -92,9 +116,9 @@ public class AttackHandler : NetworkBehaviour, ITick
         if (!IsComboArbiter())
             return;
 
-        bool next = EvaluateCombo(_comboLatched);
-        if (next != _comboLatched)
-            _comboLatched = next;
+        bool nextAura = EvaluateAuraCombo(_auraComboLatched);
+        if (nextAura != _auraComboLatched)
+            _auraComboLatched = nextAura;
 
         foreach (var health in PlayerHealth.allPlayers.Values)
         {
@@ -102,8 +126,14 @@ public class AttackHandler : NetworkBehaviour, ITick
                 continue;
 
             var handler = health.GetComponent<AttackHandler>();
-            if (handler != null)
-                handler.SetComboFromServer(_comboLatched);
+            if (handler == null)
+                continue;
+
+            handler.SetAuraComboFromServer(_auraComboLatched);
+
+            bool nextExplosive = EvaluateExplosiveFor(handler, handler._explosiveLatched);
+            handler._explosiveLatched = nextExplosive;
+            handler.SetExplosiveFromServer(nextExplosive);
         }
     }
 
@@ -128,7 +158,7 @@ public class AttackHandler : NetworkBehaviour, ITick
         return arbiter == this;
     }
 
-    private static bool EvaluateCombo(bool currentlyActive)
+    private static bool EvaluateAuraCombo(bool currentlyActive)
     {
         Vector3 first = default;
         Vector3 second = default;
@@ -140,7 +170,7 @@ public class AttackHandler : NetworkBehaviour, ITick
                 continue;
 
             var handler = health.GetComponent<AttackHandler>();
-            if (handler == null || !handler.HasAura)
+            if (handler == null || !AtMax(handler._auraLevel.value, handler._auraMax.value))
                 continue;
 
             if (found == 0)
@@ -159,7 +189,34 @@ public class AttackHandler : NetworkBehaviour, ITick
         return AuraAttack.IsWithinComboDistance(currentlyActive, first, second);
     }
 
-    private void SetComboFromServer(bool active)
+    private static bool EvaluateExplosiveFor(AttackHandler shooter, bool currentlyActive)
+    {
+        if (shooter == null)
+            return false;
+
+        var shooterHealth = shooter.GetComponent<PlayerHealth>();
+        if (shooterHealth == null || shooterHealth.isDowned)
+            return false;
+        if (!AtMax(shooter._shotgunLevel.value, shooter._shotgunMax.value))
+            return false;
+
+        foreach (var otherHealth in PlayerHealth.allPlayers.Values)
+        {
+            if (otherHealth == null || otherHealth == shooterHealth || otherHealth.isDowned)
+                continue;
+
+            var other = otherHealth.GetComponent<AttackHandler>();
+            if (other == null || !AtMax(other._fireballLevel.value, other._fireballMax.value))
+                continue;
+
+            if (AuraAttack.IsWithinComboDistance(currentlyActive, shooterHealth.transform.position, otherHealth.transform.position))
+                return true;
+        }
+
+        return false;
+    }
+
+    private void SetAuraComboFromServer(bool active)
     {
         if (!_spawned || !isServer)
             return;
@@ -167,6 +224,40 @@ public class AttackHandler : NetworkBehaviour, ITick
             return;
 
         _auraCombo.value = active;
+    }
+
+    private void SetExplosiveFromServer(bool active)
+    {
+        if (!_spawned || !isServer)
+            return;
+        if (_explosiveShotgun.value == active)
+            return;
+
+        _explosiveShotgun.value = active;
+    }
+
+    public void ReportExplosiveBlast(Vector3 position, float radius)
+    {
+        if (!isOwner)
+            return;
+
+        ReportExplosiveBlastRpc(position, radius);
+    }
+
+    [ServerRpc]
+    private void ReportExplosiveBlastRpc(Vector3 position, float radius)
+    {
+        ShowExplosiveBlast(position, radius);
+    }
+
+    [ObserversRpc]
+    private void ShowExplosiveBlast(Vector3 position, float radius)
+    {
+        GameObject template = null;
+        if (auraVisualHolder != null && auraVisualHolder.transform.childCount > 0)
+            template = auraVisualHolder.transform.GetChild(0).gameObject;
+
+        ExplosiveShotgun.PlayBlast(position, radius, template);
     }
 
     public void AddAttack(AttackData data)
@@ -183,8 +274,7 @@ public class AttackHandler : NetworkBehaviour, ITick
             _activeAttacks[data.attackId] = attack;
         }
 
-        if (IsAura(data.attackId))
-            PublishAura(data);
+        PublishOwnedSkill(data);
     }
 
     private static bool IsAura(string attackId)
@@ -192,21 +282,45 @@ public class AttackHandler : NetworkBehaviour, ITick
         return string.Equals(attackId, "aura", StringComparison.OrdinalIgnoreCase);
     }
 
-    private void PublishAura(AttackData data)
+    private void PublishOwnedSkill(AttackData data)
     {
-        if (!isOwner)
+        if (!isOwner || data == null)
             return;
 
         int level = GetLevel(data.attackId);
         if (level < 0)
             return;
 
-        _auraLevel.value = level;
-        if (data is AuraData auraData)
+        if (IsAura(data.attackId))
         {
-            // Base size only. The combo multiplies this on every machine from _auraCombo.
-            _auraScale.value = auraData.GetLevelData(level).radius * AuraAttack.VisualRadiusScale;
+            _auraLevel.value = level;
+            _auraMax.value = data.maxLevel;
+            if (data is AuraData auraData)
+            {
+                // Base size only. The combo multiplies this on every machine from _auraCombo.
+                _auraScale.value = auraData.GetLevelData(level).radius * AuraAttack.VisualRadiusScale;
+            }
         }
+        else if (IsShotgun(data.attackId))
+        {
+            _shotgunLevel.value = level;
+            _shotgunMax.value = data.maxLevel;
+        }
+        else if (IsFireball(data.attackId))
+        {
+            _fireballLevel.value = level;
+            _fireballMax.value = data.maxLevel;
+        }
+    }
+
+    private static bool IsShotgun(string attackId)
+    {
+        return string.Equals(attackId, "shotgun", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsFireball(string attackId)
+    {
+        return string.Equals(attackId, "fireball", StringComparison.OrdinalIgnoreCase);
     }
 
     private void OnAuraStateChanged(int _) => RefreshRemoteAura();
@@ -223,6 +337,16 @@ public class AttackHandler : NetworkBehaviour, ITick
         }
 
         ApplyRemoteAuraPresentation();
+    }
+
+    private void OnExplosiveShotgunChanged(bool active)
+    {
+        if (!isOwner)
+            return;
+
+        Debug.Log(active
+            ? "[ShotgunCombo] Explosive shotgun on."
+            : "[ShotgunCombo] Explosive shotgun off.");
     }
 
     private void RefreshRemoteAura()
