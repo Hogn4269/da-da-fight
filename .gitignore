@@ -136,3 +136,8 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+/da da fight/[Ll]ibrary/
+/da da fight/[Tt]emp/
+/da da fight/[Oo]bj/
+/da da fight/[Ll]ogs/
+/da da fight/[Uu]ser[Ss]ettings/
