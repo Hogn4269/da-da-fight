@@ -10,7 +10,9 @@ public class GameManager : NetworkIdentity
     [SerializeField] private GameObject gameOverUI; 
     [SerializeField] private TMP_Text statusText;   
     [SerializeField] private GameObject victoryUI; 
-    [SerializeField] private TMP_Text statusVText; 
+    [SerializeField] private TMP_Text statusVText;
+
+    public bool IsGameOver => _isGameOver.value;
 
     private void Awake()
     {
@@ -64,6 +66,8 @@ public class GameManager : NetworkIdentity
             if (statusText != null) statusText.text = "GAME OVER";
             
             if (victoryUI != null) victoryUI.SetActive(false);
+            if (BossHealthBarUI.Instance != null)
+                BossHealthBarUI.Instance.Hide();
             AudioManager.Play(AudioManager.Sfx.GameOver);
             Time.timeScale = 0f; 
         }
