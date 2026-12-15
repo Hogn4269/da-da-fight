@@ -127,22 +127,22 @@ public class EnemySpawner : NetworkBehaviour
         var movement = enemy.GetComponent<EnemyMovement>();
         if (movement != null)
         {
-            float newSpeed = 5f * multiplier; 
+            float newSpeed = 2.5f * multiplier; 
             movement.SetSpeed(newSpeed);
         }
         
-        Debug.Log($"[Spawner] 生成怪物！難度係數: {multiplier:F2}, 血量: {newMaxHealth}");
+        //Debug.Log($"[Spawner] 生成怪物！難度係數: {multiplier:F2}, 血量: {newMaxHealth}");
     }
     private void SpawnBoss()
     {
         if (bossPrefab == null || _spawnPoints.Count == 0)
         {
-            Debug.LogError("[Spawner] Boss Prefab 或 Spawn Points 未設定！");
+            //Debug.LogError("[Spawner] Boss Prefab 或 Spawn Points 未設定！");
             return;
         }
 
         _hasBossSpawned = true;
-        Debug.Log("[Spawner] ⚠️ 警告：Boss 已生成！停止生成小怪。");
+        //Debug.Log("[Spawner] ⚠️ 警告：Boss 已生成！停止生成小怪。");
 
         var spawnPosition = _spawnPoints[UnityEngine.Random.Range(0, _spawnPoints.Count)].position;
         _currentBoss = Instantiate(bossPrefab, spawnPosition, Quaternion.identity);

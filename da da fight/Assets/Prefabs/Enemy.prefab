@@ -50,7 +50,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fbda8c7ab78dcdd4bb90766794e5bf81, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAttack1
-  _damage: 10
+  _damage: 3
 --- !u!114 &8096993541312113975
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -115,7 +115,7 @@ MonoBehaviour:
   _directChildren: []
   _networkRules: {fileID: 0}
   _visitiblityRules: {fileID: 0}
-  _speed: 10
+  _speed: 1
 --- !u!136 &8325929477491756076
 CapsuleCollider:
   m_ObjectHideFlags: 0
