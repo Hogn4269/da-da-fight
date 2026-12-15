@@ -48,6 +48,11 @@ public class AttackHandler : NetworkBehaviour, ITick
         }
     }
 
+    // Read by the combo hint. The host still decides the combo in EvaluateAuraCombo.
+    public bool AuraAtMax => AtMax(_auraLevel.value, _auraMax.value);
+    public bool ShotgunAtMax => AtMax(_shotgunLevel.value, _shotgunMax.value);
+    public bool FireballAtMax => AtMax(_fireballLevel.value, _fireballMax.value);
+
     private static bool AtMax(int level, int max) => max >= 0 && level >= max;
 
     // Server pair-state, plus this player still has Aura and is still standing.

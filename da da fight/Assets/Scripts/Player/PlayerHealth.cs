@@ -11,9 +11,13 @@ public class PlayerHealth : NetworkBehaviour
     [SerializeField] private SyncVar<int> _maxHealth = new(100, ownerAuth: true);
     [SerializeField] private SyncVar<int> _currentHealth = new(100, ownerAuth: true);
 
+    // Owner writes the downed-state fill (0 to 1). Both machines read it for the bar.
+    [SerializeField] private SyncVar<float> _reviveProgress01 = new(0f, ownerAuth: true);
+
     public int maxHealth => _maxHealth.value;
     public int currentHealth => _currentHealth.value;
     public bool isDowned => _currentHealth.value <= 0;
+    public float ReviveProgress01 => _reviveProgress01.value;
     public Action<int> onHealthChanged;
     public Action onPlayerDied_local;
 
@@ -187,6 +191,23 @@ public class PlayerHealth : NetworkBehaviour
 
         if (owner.HasValue)
             _allPlayers[owner.Value] = this;
+
+        ReviveProgressUI.Attach(this);
+    }
+
+    public void PublishReviveProgress(float normalized)
+    {
+        if (!isOwner)
+            return;
+
+        float clamped = Mathf.Clamp01(normalized);
+        float current = _reviveProgress01.value;
+        if (Mathf.Abs(current - clamped) < 0.0001f)
+            return;
+        if (clamped > 0f && clamped < 1f && Mathf.Abs(current - clamped) < 0.02f)
+            return;
+
+        _reviveProgress01.value = clamped;
     }
 
     protected override void OnDespawned()

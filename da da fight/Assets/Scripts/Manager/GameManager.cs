@@ -13,6 +13,8 @@ public class GameManager : NetworkIdentity
     [SerializeField] private TMP_Text statusVText;
 
     public bool IsGameOver => _isGameOver.value;
+    public bool IsVictory => _isVictory.value;
+    public bool IsRunOver => _isGameOver.value || _isVictory.value;
 
     private void Awake()
     {
