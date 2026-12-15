@@ -71,7 +71,7 @@ MonoBehaviour:
   chargeDuration: 0.45
   recoverTime: 0.6
   bodyRenderer: {fileID: 6914510204765696069}
-  bodyMaterial: {fileID: 2100000, guid: a7c3e91b4d2f48e6b5a0192837465c0d, type: 2}
+  bodyMaterial: {fileID: -876546973899608171, guid: 58d55b76290fed049bf8d9021a62e6ef, type: 3}
   telegraphColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   _telegraphing:
     _value: 0

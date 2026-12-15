@@ -149,6 +149,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8728727474034998448}
     m_Modifications:
+    - target: {fileID: -4972044792106668036, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 777002880451695080, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3049706465323887577, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3361212084193409882, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
       propertyPath: m_Name
       value: Fireball_prefabs
@@ -193,7 +205,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 777002880451695080, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
+    - {fileID: 3049706465323887577, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
+    - {fileID: 1123317686389082992, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
+    - {fileID: -4972044792106668036, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
