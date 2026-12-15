@@ -3080,15 +3080,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 964154490}
   m_Enabled: 0
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc64ff707d914a64e95f2ac0bf554c09, type: 3}
+  m_Script: {fileID: 11500000, guid: 332e746c3c3253246aacad4d5559f1fb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PurrNet.Runtime::PurrNet.Transports.UDPTransport
-  _serverPort: 5000
-  _maxConnections: 100
-  _address: 127.0.0.1
+  m_EditorClassIdentifier: PurrNet.Runtime::PurrNet.Transports.PurrTransport
+  _masterServer: https://purrtransport.purrservers.com/
+  _roomName: dada-fight
+  _region: ""
+  _host: ""
   _timeoutInSeconds: 5
-  _useNativeSockets: 1
-  _threadedSockets: 1
+  _useNat: 0
+  _natResolveTimeout: 8
   _networkSimulation:
     includeInBuild: 0
     simulateLatency: 0
@@ -3096,6 +3097,8 @@ MonoBehaviour:
     maxLatency: 100
     simulatePacketLoss: 0
     packetLossChance: 10
+  _useWebRtcP2P: 0
+  _webRtcStunServer: stun:stun.cloudflare.com:3478
 --- !u!114 &964154492
 MonoBehaviour:
   m_ObjectHideFlags: 0

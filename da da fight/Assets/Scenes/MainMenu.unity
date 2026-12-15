@@ -1021,11 +1021,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '1. Host Game: Create a lobby that friends can join.
+  m_text: '1. Host Game: Create a lobby. Both players use the same room name.
 
 
     2.Join Game:
-    Enter an IP address to join a friend''s lobby.
+    Enter that room name to join a friend''s lobby.
+    A blank name uses dada-fight.
 
 
     3.Movement: WASD
@@ -1480,7 +1481,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Enter IP...127.0.0.1
+  m_text: Enter room name...
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -4037,7 +4038,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1578458399}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc64ff707d914a64e95f2ac0bf554c09, type: 3}
   m_Name: 
@@ -4071,10 +4072,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: PurrNet.Runtime::PurrNet.NetworkManager
   _stopPlayingOnDisconnect: 0
   _startServerFlags: 8
-  _startClientFlags: 6
+  _startClientFlags: 0
   _cookieScope: 1
   _dontDestroyOnLoad: 1
-  _transport: {fileID: 1578458401}
+  _transport: {fileID: 1578458405}
   _networkPrefabs: {fileID: 11400000, guid: 5544b73c6ba30964aa370e774141c5b6, type: 2}
   _networkAssets: {fileID: 11400000, guid: 8032ef16c9039f84db659fc5dce4d31b, type: 2}
   _networkRules: {fileID: 11400000, guid: d8799083b96579a42b8b2d03e4ceae98, type: 2}
@@ -4124,15 +4125,15 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1578458399}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 332e746c3c3253246aacad4d5559f1fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PurrNet.Runtime::PurrNet.Transports.PurrTransport
   _masterServer: https://purrtransport.purrservers.com/
-  _roomName: 53b9ac122702458b9dd0d7256c08e6fd
-  _region: japan
-  _host: purrtransport-japan.purrservers.com
+  _roomName: dada-fight
+  _region: ""
+  _host: ""
   _timeoutInSeconds: 5
   _useNat: 0
   _natResolveTimeout: 8
@@ -19215,11 +19216,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '1. Host Game: Create a lobby that friends can join.
+  m_text: '1. Host Game: Create a lobby. Both players use the same room name.
 
 
     2.Join Game:
-    Enter an IP address to join a friend''s lobby.
+    Enter that room name to join a friend''s lobby.
+    A blank name uses dada-fight.
 
 
     3.Movement: WASD
@@ -22857,7 +22859,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Enter IP...127.0.0.1
+  m_text: Enter room name...
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

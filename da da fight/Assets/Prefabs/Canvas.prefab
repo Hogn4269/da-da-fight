@@ -16333,7 +16333,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Enter IP...127.0.0.1
+  m_text: Enter room name...
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -23790,11 +23790,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '1. Host Game: Create a lobby that friends can join.
+  m_text: '1. Host Game: Create a lobby. Both players use the same room name.
 
 
     2.Join Game:
-    Enter an IP address to join a friend''s lobby.
+    Enter that room name to join a friend''s lobby.
+    A blank name uses dada-fight.
 
 
     3.Movement: WASD

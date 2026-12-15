@@ -2,11 +2,15 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using PurrNet;
+using PurrNet.Transports;
 using TMPro;
-using System.Reflection;
 
 public class MenuManager : MonoBehaviour
 {
+    const string DefaultRoomName = "dada-fight";
+    const string RoomPlaceholder = "Enter room name...";
+    const int MaxRoomNameLength = 32;
+
     [Header("Main Menu Panels")]
     public GameObject mainMenuPanel;
     public GameObject panelHowToPlay;
@@ -18,10 +22,10 @@ public class MenuManager : MonoBehaviour
     public Button startGameButton;
 
     [Header("Network Settings")]
-    public string gameSceneName = "GameScene"; 
-    public TMP_InputField ipInputField;        
-    public int port = 7777;                    
-    public int requiredPlayers = 2; 
+    public string gameSceneName = "GameScene";
+    public TMP_InputField ipInputField;
+    public int port = 7777;
+    public int requiredPlayers = 2;
 
     private bool isHost = false;
 
@@ -29,6 +33,9 @@ public class MenuManager : MonoBehaviour
     {
         Time.timeScale = 1f;
         EnemyHealth.currentBoss = null;
+        if (ipInputField != null)
+            ipInputField.characterLimit = MaxRoomNameLength;
+        RestoreRoomPlaceholder();
         ShowMainMenu();
     }
 
@@ -53,12 +60,12 @@ public class MenuManager : MonoBehaviour
             if (startGameButton != null)
             {
                 startGameButton.gameObject.SetActive(isHost);
-                startGameButton.interactable = (currentPlayers >= requiredPlayers); 
+                startGameButton.interactable = (currentPlayers >= requiredPlayers);
             }
         }
     }
 
-    
+
     public void HostGame()
     {
         if (NetworkManager.main != null)
@@ -71,6 +78,9 @@ public class MenuManager : MonoBehaviour
                 return;
             }
 
+            if (!TryApplyRoomName())
+                return;
+
             Debug.Log("[Menu] 正在啟動 Host...");
             isHost = true;
             NetworkManager.main.StartHost();
@@ -80,14 +90,14 @@ public class MenuManager : MonoBehaviour
     public void StartGame()
     {
         if (!isHost) return;
-        
+
         //Debug.Log("[Menu] 所有玩家就緒，準備載入遊戲場景...");
-        
+
         // 🌟 核心：使用最基礎且兼容性最高的 LoadSceneAsync 重載
         if (NetworkManager.main.sceneModule != null)
         {
             Debug.Log($"[Menu] 正在透過 sceneModule 加載場景: {gameSceneName}");
-            
+
 
             NetworkManager.main.sceneModule.LoadSceneAsync(gameSceneName, UnityEngine.SceneManagement.LoadSceneMode.Single);
         }
@@ -110,33 +120,87 @@ public class MenuManager : MonoBehaviour
                 return;
             }
 
+            if (!TryApplyRoomName())
+                return;
+
             isHost = false;
-            string targetIP = "127.0.0.1";
-            if (ipInputField != null && !string.IsNullOrEmpty(ipInputField.text))
-            {
-                targetIP = ipInputField.text.Trim();
-            }
-
-            Debug.Log($"[Menu] 準備連接到: {targetIP}:{port}");
-
-            var transport = NetworkManager.main.transport as MonoBehaviour;
-            if (transport != null)
-            {
-                MethodInfo method = transport.GetType().GetMethod("SetConnectionData");
-                if (method != null)
-                {
-                    method.Invoke(transport, new object[] { targetIP, (ushort)port });
-                }
-            }
-
             NetworkManager.main.StartClient();
             ShowWaitingPanel();
         }
     }
 
+    // A blank box uses DefaultRoomName so two builds can meet without typing.
+    // That name is public on the anonymous relay, so a private match should type its own.
+    bool TryApplyRoomName()
+    {
+        if (!TryReadRoomName(out string room))
+            return false;
+
+        if (NetworkManager.main.transport is not PurrTransport transport)
+        {
+            Debug.LogError("[Menu] NetworkManager is not using Purr Transport.");
+            return false;
+        }
+
+        transport.roomName = room;
+        RestoreRoomPlaceholder();
+        Debug.Log($"[Menu] Purr Transport room: {room}");
+        return true;
+    }
+
+    bool TryReadRoomName(out string room)
+    {
+        room = DefaultRoomName;
+        if (ipInputField == null || string.IsNullOrWhiteSpace(ipInputField.text))
+            return true;
+
+        string raw = ipInputField.text.Trim();
+        if (raw.Length > MaxRoomNameLength || !IsRoomToken(raw))
+        {
+            const string message = "Use letters, numbers, . - or _";
+            Debug.LogWarning("[Menu] Room name was not applied. " + message + ". Blank uses " + DefaultRoomName + ".");
+            if (ipInputField.placeholder is TMP_Text placeholder)
+                placeholder.text = message;
+            return false;
+        }
+
+        room = raw;
+        return true;
+    }
+
+    static bool IsRoomToken(string value)
+    {
+        for (int i = 0; i < value.Length; i++)
+        {
+            char c = value[i];
+            bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+                || c == '.' || c == '-' || c == '_';
+            if (!ok)
+                return false;
+        }
+
+        return value.Length > 0;
+    }
+
+    void RestoreRoomPlaceholder()
+    {
+        if (ipInputField != null && ipInputField.placeholder is TMP_Text placeholder)
+            placeholder.text = RoomPlaceholder;
+    }
+
     public void CancelAndReturn()
     {
         Debug.Log("[Menu] 取消連線，強制重置網路狀態...");
+        var nm = NetworkManager.main;
+        if (nm != null)
+        {
+            if (nm.clientState is ConnectionState.Connecting or ConnectionState.Connected)
+                nm.StopClient();
+            if (nm.serverState is ConnectionState.Connecting or ConnectionState.Connected)
+                nm.StopServer();
+        }
+
+        isHost = false;
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
