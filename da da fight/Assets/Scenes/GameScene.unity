@@ -3085,8 +3085,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: PurrNet.Runtime::PurrNet.Transports.PurrTransport
   _masterServer: https://purrtransport.purrservers.com/
   _roomName: dada-fight
-  _region: ""
-  _host: ""
+  _region: 
+  _host: 
   _timeoutInSeconds: 5
   _useNat: 0
   _natResolveTimeout: 8
