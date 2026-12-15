@@ -27,7 +27,7 @@ public class SimpleProjectile : NetworkBehaviour
         enabled = isOwner;
     }
 
-    public void Initialize(int damage, float speed, float duration = 4f, bool explosive = false, AttackHandler shooter = null)
+    public void Initialize(int damage, float speed, float duration = 1f, bool explosive = false, AttackHandler shooter = null)
     {
         _damage = damage;
         _speed = speed;
@@ -40,11 +40,11 @@ public class SimpleProjectile : NetworkBehaviour
             ExplosiveShotgun.TintPellet(gameObject);
     }
 
-    private void Updae()
+    private void Update()
     {
         if(!isOwner)
             return;
-        
+    
         _lifeTime += Time.deltaTime;
         if(_lifeTime >= _duration)
             Destroy(gameObject);

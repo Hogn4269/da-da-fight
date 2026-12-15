@@ -48,7 +48,7 @@ Material:
     m_Floats:
     - _QueueControl: 0
     - _QueueOffset: 0
-    - _emission: 20
+    - _emission: 58.68
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

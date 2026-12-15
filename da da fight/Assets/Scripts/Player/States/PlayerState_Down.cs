@@ -22,10 +22,12 @@ public class PlayerState_Down : StateNode
         base.Enter(isInitial);
         
         if (_graphics != null) _graphics.SetActive(true);
-        
+        _reviveProgress = 0f;
+
         if (isOwner)
         {
             ToggleComponents(false);
+            PublishReviveProgress();
         }
     }
 
@@ -34,12 +36,13 @@ public class PlayerState_Down : StateNode
         base.Exit();
         
         if (_graphics != null) _graphics.SetActive(false);
-        
+
         _reviveProgress = 0f;
 
         if (isOwner)
         {
             ToggleComponents(true);
+            PublishReviveProgress();
         }
     }
 
@@ -86,5 +89,17 @@ public class PlayerState_Down : StateNode
         {
             machine.SetState(_aliveState);
         }
+
+        PublishReviveProgress();
+    }
+
+    void PublishReviveProgress()
+    {
+        var health = GetComponent<PlayerHealth>();
+        if (health == null)
+            return;
+
+        float normalized = _reviveTime > 0f ? _reviveProgress / _reviveTime : 0f;
+        health.PublishReviveProgress(normalized);
     }
 }
