@@ -105,32 +105,31 @@ public class EnemySpawner : NetworkBehaviour
 
         var spawnPosition = _spawnPoints[UnityEngine.Random.Range(0, _spawnPoints.Count)].position;
         var enemyPrefab = _enemies[UnityEngine.Random.Range(0, _enemies.Count)];
-        
+
         var enemy = Instantiate(enemyPrefab, spawnPosition, Quaternion.identity);
         _spawnedEnemies.Add(enemy);
 
-
         ApplyDifficultyToEnemy(enemy, difficultyMultiplier);
+        networkManager.Spawn(enemy.gameObject);
     }
+    
 
 
     private void ApplyDifficultyToEnemy(EnemyHealth enemy, float multiplier)
     {
         if (enemy == null) return;
 
-
-        int newMaxHealth = Mathf.RoundToInt(10 * multiplier); 
-        enemy.SetMaxHealth(newMaxHealth); 
-        enemy.SetHealth(newMaxHealth); 
-
+        int newMaxHealth = Mathf.RoundToInt(10 * multiplier);
+        enemy.SetMaxHealth(newMaxHealth);
+        enemy.SetHealth(newMaxHealth);
 
         var movement = enemy.GetComponent<EnemyMovement>();
         if (movement != null)
         {
-            float newSpeed = 2.5f * multiplier; 
+            float newSpeed = 2.5f * multiplier;
             movement.SetSpeed(newSpeed);
         }
-        
+
         //Debug.Log($"[Spawner] 生成怪物！難度係數: {multiplier:F2}, 血量: {newMaxHealth}");
     }
     private void SpawnBoss()
@@ -142,12 +141,12 @@ public class EnemySpawner : NetworkBehaviour
         }
 
         _hasBossSpawned = true;
-        //Debug.Log("[Spawner] ⚠️ 警告：Boss 已生成！停止生成小怪。");
 
         var spawnPosition = _spawnPoints[UnityEngine.Random.Range(0, _spawnPoints.Count)].position;
         _currentBoss = Instantiate(bossPrefab, spawnPosition, Quaternion.identity);
         EnemyHealth.currentBoss = _currentBoss;
-        
+
         _currentBoss.isBoss = true;
+        networkManager.Spawn(_currentBoss.gameObject);
     }
 }
