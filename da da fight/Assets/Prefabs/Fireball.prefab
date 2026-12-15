@@ -157,13 +157,33 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 1907313344905312539, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
+      propertyPath: InitialModule.maxNumParticles
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678816295603198185, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
+      propertyPath: InitialModule.maxNumParticles
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 3049706465323887577, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
       propertyPath: m_Enabled
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 3204320568557892209, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
+      propertyPath: InitialModule.maxNumParticles
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 3361212084193409882, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
       propertyPath: m_Name
       value: Fireball_prefabs
+      objectReference: {fileID: 0}
+    - target: {fileID: 3374513627209767644, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
+      propertyPath: InitialModule.maxNumParticles
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 5522749657542818514, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
+      propertyPath: InitialModule.maxNumParticles
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 8728727474034998448, guid: e69eddc938969e34eac99018f2d6395b, type: 3}
       propertyPath: m_LocalPosition.x
